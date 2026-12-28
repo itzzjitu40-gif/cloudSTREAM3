@@ -31,9 +31,9 @@
 
     <application
         android:name="com.lagradost.cloudstream3.CloudStreamApp"
-        android:allowBackup="false"
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:allowBackup="false"           
+    android:icon="@drawable/custom_icon"
+android:roundIcon="@drawable/custom_icon"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
@@ -116,8 +116,8 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="true"
-            android:icon="@mipmap/ic_launcher_1"
-            android:roundIcon="@mipmap/ic_launcher_1">
+            android:icon="@drawable/custom_icon"
+android:roundIcon="@drawable/custom_icon"
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
