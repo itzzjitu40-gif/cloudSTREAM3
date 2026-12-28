@@ -20,7 +20,7 @@ fun selectSource(
     sources: List<SourceChoice>,
     savedId: Long?,
 ): SourceChoice? {
-    val visible = sources.filterNot { it.nsfw }
+    val visible = sources
     return visible.firstOrNull { it.id == savedId } ?: visible.firstOrNull()
 }
 
@@ -35,7 +35,6 @@ fun groupSources(
     otherLabel: String = "other",
 ): List<SourceGroupModel> {
     val visible = sources
-        .filterNot { it.nsfw }
         .distinctBy { it.id }
 
     val pinned = visible
