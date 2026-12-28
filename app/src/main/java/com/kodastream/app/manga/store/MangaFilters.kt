@@ -16,7 +16,7 @@ object MangaFilters {
     }
 
     fun filterContentWarning(extensions: List<AvailableExtension>): List<AvailableExtension> {
-        return extensions.filter { it.contentWarning != ContentWarning.NSFW }
+        return extensions
     }
 
     fun search(extensions: List<AvailableExtension>, query: String): List<AvailableExtension> {
@@ -74,3 +74,4 @@ object MangaFilters {
     fun isInstalled(pkgName: String, installed: Collection<String>): Boolean =
         pkgName in installed
 }
+
