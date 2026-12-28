@@ -117,7 +117,7 @@ android:roundIcon="@drawable/custom_icon"
             android:exported="true"
             android:enabled="true"
  android:icon="@drawable/custom_icon"
-android:roundIcon="@drawable/custom_icon">
+ android:roundIcon="@drawable/custom_icon">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
