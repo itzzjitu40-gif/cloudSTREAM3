@@ -40,7 +40,7 @@
 
     <!-- الرئيسية -->
     <string name="home_empty_title">لا توجد إضافات بعد</string>
-    <string name="home_empty_hint">أضف مستودعاً من تبويب الإضافات وثبّت مزوّداً ليظهر المحتوى هنا.</string>
+    <string name="home_empty_hint">أضف مستودعاً من الإعدادات ← الإضافات وثبّت مزوّداً ليظهر المحتوى هنا.</string>
     <string name="home_view_details">عرض التفاصيل</string>
 
     <!-- البحث -->
@@ -917,7 +917,7 @@
     <string name="settings_cat_appearance_summary">السمة والألوان والتخطيط</string>
     <string name="settings_cat_downloads_summary">المكان والشبكة والحدود</string>
     <string name="settings_cat_privacy_summary">سجل المشاهدة وسجل البحث</string>
-    <string name="settings_cat_extensions_summary">تحديث إضافات الفيديو</string>
+    <string name="settings_cat_extensions_summary">تثبيت الإضافات وتحديثها</string>
     <string name="settings_cat_manga_summary">قسم المانغا والقارئ والبيانات</string>
     <string name="settings_cat_about_summary">الإصدار والروابط والدعم</string>
     <string name="settings_group_general">عام</string>
@@ -1074,7 +1074,9 @@
     <string name="search_load_more">تحميل المزيد</string>
     <string name="settings_ui_style">نمط الواجهة</string>
     <string name="settings_ui_style_material">Material 3</string>
-    <string name="settings_ui_style_glass">زجاجي</string>
+    <string name="settings_ui_style_glass">زجاج سائل</string>
+    <string name="settings_ui_style_summary">الزجاج السائل يغير شكل التطبيق بشريط تنقل وواجهة رئيسية خاصين به.</string>
+    <string name="glass_watch">مشاهدة</string>
     <string name="settings_data">البيانات</string>
     <!-- الإعلانات (بث FCM؛ لا يخزّن بيانات جهاز أو حساب) -->
     <string name="settings_notifications">الإشعارات</string>
@@ -1165,4 +1167,16 @@
     <string name="skip_type_intro">المقدمة</string>
     <string name="skip_type_preview">المعاينة</string>
     <string name="skip_type_format" formatted="true">تخطي %s</string>
+    <string name="sources_pin_hint">اضغط مطولاً على إضافة لتثبيتها في الأعلى</string>
+    <string name="sources_pinned">مثبتة</string>
+    <string name="library_tab_watchlist">للمشاهدة</string>
+    <string name="downloads_order_oldest">من الأولى إلى الأخيرة</string>
+    <string name="downloads_order_newest">من الأخيرة إلى الأولى</string>
+    <string name="downloads_folder_active">%1$d قيد التنزيل</string>
+    <string name="downloads_folder_failed">فشل تنزيل %1$d</string>
+    <string name="settings_font_group">الخط</string>
+    <string name="settings_font">خط التطبيق</string>
+    <string name="settings_font_system">خط النظام</string>
+    <string name="settings_font_reset">استعادة خط النظام</string>
+    <string name="settings_font_invalid">هذا الملف ليس خطاً صالحاً. اختر ملف TTF أو OTF.</string>
 </resources>

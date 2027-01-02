@@ -1,5 +1,13 @@
 package com.kodastream.app.ui
 
+import androidx.compose.foundation.background
+import com.kodastream.app.ui.components.GlassWallpaper
+import com.kodastream.app.ui.components.liquidGlass
+import com.kodastream.app.ui.components.rememberLiquidGlass
+import dev.liquiddroid.portable.RuneBackdrop
+import dev.liquiddroid.portable.rememberRuneBackdrop
+import dev.liquiddroid.portable.runeSource
+import android.app.Application
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -19,9 +27,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +48,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,22 +57,22 @@ import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.filled.Home as HomeFilled
 import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Forum
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -82,9 +88,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -106,9 +114,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import android.app.Application
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavBackStackEntry
@@ -129,14 +136,14 @@ import com.kodastream.app.data.NavArgs
 import com.kodastream.app.data.PlayerArgs
 import com.kodastream.app.manga.MangaPrefs
 import com.kodastream.app.manga.MangaRef
-import com.kodastream.app.manga.reader.MangaReaderActivity
 import com.kodastream.app.manga.extension.MangaSourceManager
+import com.kodastream.app.manga.reader.MangaReaderActivity
 import com.kodastream.app.manga.store.MangaStoreRepository
-import com.kodastream.app.ui.components.AnimatedBackground
-import com.kodastream.app.ui.components.softSpring
 import com.kodastream.app.ui.community.CommunityScreen
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.rounded.Forum
+import com.kodastream.app.ui.components.AnimatedBackground
+import com.kodastream.app.ui.components.SectionTab
+import com.kodastream.app.ui.components.SectionTabs
+import com.kodastream.app.ui.components.softSpring
 import com.kodastream.app.ui.details.DetailsScreen
 import com.kodastream.app.ui.details.DetailsViewModel
 import com.kodastream.app.ui.extensions.ExtensionsScreen
@@ -222,8 +229,6 @@ private val watchTopLevelDestinations = listOf(
     TopLevel(Routes.COMMUNITY, R.string.nav_community, Icons.Rounded.Forum, Icons.Outlined.Forum),
     TopLevel(Routes.SEARCH, R.string.nav_search, Icons.Rounded.Search, Icons.Outlined.Search, R.drawable.sidebar_search),
     TopLevel(Routes.LIBRARY, R.string.nav_library, Icons.Rounded.VideoLibrary, Icons.Outlined.VideoLibrary, R.drawable.sidebar_library),
-    TopLevel(Routes.HISTORY, R.string.nav_history, Icons.Rounded.History, Icons.Outlined.History),
-    TopLevel(Routes.EXTENSIONS, R.string.nav_extensions, Icons.Rounded.Extension, Icons.Outlined.Extension),
     TopLevel(Routes.SETTINGS, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings, R.drawable.sidebar_settings),
 )
 
@@ -235,13 +240,6 @@ private val mangaTopLevelDestinations = listOf(
         R.string.nav_library,
         Icons.AutoMirrored.Rounded.MenuBook,
         Icons.AutoMirrored.Outlined.MenuBook,
-    ),
-    TopLevel(MangaRoutes.HISTORY, R.string.nav_history, Icons.Rounded.History, Icons.Outlined.History),
-    TopLevel(
-        MangaRoutes.EXTENSIONS,
-        R.string.nav_extensions,
-        Icons.Rounded.Extension,
-        Icons.Outlined.Extension,
     ),
     TopLevel(
         MangaRoutes.SETTINGS,
@@ -349,6 +347,11 @@ private fun NavHostController.navigateTopLevel(route: String) {
     }
 }
 
+/** A screen pushed above the current tab, without the bar. */
+private fun NavHostController.openScreen(route: String) {
+    navigate(route) { launchSingleTop = true }
+}
+
 private fun NavHostController.openDetails(args: DetailsArgs) {
     navigate("details/${NavArgs.put(args)}")
 }
@@ -418,13 +421,13 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
         }
     }
 
-    // A repository link opened from outside the app: go to the Extensions tab, which shows the dialog.
+    // A repository link opened from outside the app: open Extensions, which shows the dialog.
     val pendingRepo by AppEvents.pendingRepoUrl.collectAsState()
     LaunchedEffect(pendingRepo) {
         if (pendingRepo != null) {
             appMode = AppPrefs.MODE_WATCH
             AppPrefs.setAppMode(context, AppPrefs.MODE_WATCH)
-            watchNavController.navigateTopLevel(Routes.EXTENSIONS)
+            watchNavController.openScreen(Routes.EXTENSIONS)
         }
     }
 
@@ -445,7 +448,10 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
     // The flow is nullable and emits null before anything is saved: only an
     // explicit "side" switches shells, so an unset pref lands on the bottom bar.
     val sideMode = showBar && navPosition == AppPrefs.NAV_SIDE
-    val nuvioBar = showBar && !sideMode && navBarStyle == AppPrefs.NAV_BAR_NUVIO
+    // Liquid Glass brings its own bar, in place of both bottom bar styles.
+    val glass = rememberLiquidGlass()
+    val backdrop = rememberRuneBackdrop()
+    val nuvioBar = showBar && !sideMode && !glass && navBarStyle == AppPrefs.NAV_BAR_NUVIO
     val navBarScrollState = rememberNuvioNavBarScrollState()
 
     // Either shell hands the screens the same contract: system-bar insets,
@@ -462,41 +468,52 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (animatedBackground != false) {
-            AnimatedBackground()
-        }
-        // The bar mirrors with the locale: left in LTR, right in Arabic.
-        // `start` on both the content padding and the bar keeps them on the
-        // same side without direction-dependent branches.
+        // Everything the glass bars look through; the bars stay outside it.
         Box(
             Modifier
                 .fillMaxSize()
                 .then(
-                    if (nuvioBar) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection)
-                    else Modifier
-                )
-                .then(
-                    if (sideMode) Modifier.padding(start = SideBarWidth + SideBarMargin)
+                    if (glass) Modifier.runeSource(backdrop).background(MaterialTheme.colorScheme.background)
                     else Modifier
                 )
         ) {
-            if (mangaActive) {
-                MangaNavGraph(
-                    navController = mangaNavController,
-                    themeViewModel = themeViewModel,
-                    contentPadding = contentPadding,
-                    onMangaSectionChanged = setMangaSection,
-                )
-            } else {
-                AppNavGraph(
-                    navController = watchNavController,
-                    themeViewModel = themeViewModel,
-                    contentPadding = contentPadding,
-                    sources = sources,
-                    expanded = expanded,
-                    onOpenSources = { sourceSheetOpen = true },
-                    onMangaSectionChanged = setMangaSection,
-                )
+            if (animatedBackground != false) {
+                AnimatedBackground()
+            }
+            if (glass) GlassWallpaper()
+            // The bar mirrors with the locale: left in LTR, right in Arabic.
+            // `start` on both the content padding and the bar keeps them on the
+            // same side without direction-dependent branches.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (nuvioBar) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection)
+                        else Modifier
+                    )
+                    .then(
+                        if (sideMode) Modifier.padding(start = SideBarWidth + SideBarMargin)
+                        else Modifier
+                    )
+            ) {
+                if (mangaActive) {
+                    MangaNavGraph(
+                        navController = mangaNavController,
+                        themeViewModel = themeViewModel,
+                        contentPadding = contentPadding,
+                        onMangaSectionChanged = setMangaSection,
+                    )
+                } else {
+                    AppNavGraph(
+                        navController = watchNavController,
+                        themeViewModel = themeViewModel,
+                        contentPadding = contentPadding,
+                        sources = sources,
+                        expanded = expanded,
+                        onOpenSources = { sourceSheetOpen = true },
+                        onMangaSectionChanged = setMangaSection,
+                    )
+                }
             }
         }
 
@@ -508,6 +525,7 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
                 showModeSwitch = mangaSection,
                 inMangaMode = mangaActive,
                 onToggleMode = switchMode,
+                backdrop = backdrop,
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .statusBarsPadding()
@@ -529,7 +547,7 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
                         .navigationBarsPadding()
                         // Nuvio sits 14dp above the inset (6dp + 8dp); Cloud's
                         // own pill keeps its 20dp.
-                        .padding(bottom = if (nuvioBar) 14.dp else 20.dp),
+                        .padding(bottom = if (glass) 16.dp else if (nuvioBar) 14.dp else 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // The mode belongs to the navigation shell; it sits with
@@ -549,7 +567,14 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
                             modifier = Modifier.padding(bottom = 12.dp),
                         )
                     }
-                    if (navBarStyle == AppPrefs.NAV_BAR_NUVIO) {
+                    if (glass) {
+                        LiquidNavBar(
+                            destinations = destinations,
+                            selectedRoute = route,
+                            onSelect = { navController.navigateTopLevel(it) },
+                            backdrop = backdrop,
+                        )
+                    } else if (navBarStyle == AppPrefs.NAV_BAR_NUVIO) {
                         NuvioNavBar(
                             destinations = destinations,
                             selectedRoute = route,
@@ -583,7 +608,7 @@ fun AppRoot(themeViewModel: ThemeViewModel) {
             },
             onOpenExtensions = {
                 sourceSheetOpen = false
-                navController.navigateTopLevel(Routes.EXTENSIONS)
+                navController.openScreen(Routes.EXTENSIONS)
             },
             onDismiss = { sourceSheetOpen = false },
         )
@@ -627,7 +652,7 @@ private fun AppNavGraph(
                     onOpenItem = navController::openDetails,
                     onOpenDetails = navController::openDetails,
                     onResume = { playerArgs -> openPlayer(playerArgs) },
-                    onOpenExtensions = { navController.navigateTopLevel(Routes.EXTENSIONS) },
+                    onOpenExtensions = { navController.openScreen(Routes.EXTENSIONS) },
                     onOpenSources = onOpenSources,
                     sourceViewModel = sources,
                     expandedViewModel = expanded,
@@ -670,12 +695,18 @@ private fun AppNavGraph(
             )
         }
         composable(Routes.EXTENSIONS) {
-            ExtensionsScreen(contentPadding = contentPadding)
+            ExtensionsScreen(contentPadding = contentPadding, onBack = { navController.popBackStack() })
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 contentPadding = contentPadding,
-                onOpenCategory = { navController.navigate(SettingsCategory.route(it)) },
+                onOpenCategory = {
+                    if (it == SettingsCategory.EXTENSIONS) {
+                        navController.openScreen(Routes.EXTENSIONS)
+                    } else {
+                        navController.navigate(SettingsCategory.route(it))
+                    }
+                },
             )
         }
         settingsCategoryRoute(
@@ -753,7 +784,7 @@ private fun MangaNavGraph(
             MangaBrowseScreen(
                 contentPadding = contentPadding,
                 onOpenDetails = { ref -> navController.navigate(MangaRoutes.details(ref)) },
-                onOpenExtensions = { navController.navigateTopLevel(MangaRoutes.EXTENSIONS) },
+                onOpenExtensions = { navController.openScreen(MangaRoutes.EXTENSIONS) },
                 pendingGenre = if (genre.isNullOrBlank()) null else genreSource to genre,
                 onPendingGenreConsumed = {
                     entry.savedStateHandle.remove<String>(GenreQueryKey)
@@ -768,11 +799,7 @@ private fun MangaNavGraph(
             )
         }
         composable(MangaRoutes.LIBRARY) {
-            MangaLibraryScreen(
-                contentPadding = contentPadding,
-                onOpenDetails = { ref -> navController.navigate(MangaRoutes.details(ref)) },
-                onOpenBrowse = { navController.navigateTopLevel(MangaRoutes.BROWSE) },
-            )
+            MangaLibraryHub(navController, contentPadding)
         }
         composable(MangaRoutes.HISTORY) {
             val context = LocalContext.current
@@ -791,24 +818,73 @@ private fun MangaNavGraph(
                 contentPadding = contentPadding,
                 onOpenStores = { navController.navigate(MangaRoutes.STORES) },
                 onOpenSourcePreferences = { navController.navigate(MangaRoutes.source(it)) },
+                onBack = { navController.popBackStack() },
             )
         }
         composable(MangaRoutes.SETTINGS) {
             SettingsScreen(
                 contentPadding = contentPadding,
-                onOpenCategory = { navController.navigate(SettingsCategory.route(it)) },
+                onOpenCategory = {
+                    if (it == SettingsCategory.EXTENSIONS) {
+                        navController.openScreen(MangaRoutes.EXTENSIONS)
+                    } else {
+                        navController.navigate(SettingsCategory.route(it))
+                    }
+                },
             )
         }
         settingsCategoryRoute(
             navController = navController,
             themeViewModel = themeViewModel,
-            onOpenMangaExtensions = { navController.navigateTopLevel(MangaRoutes.EXTENSIONS) },
+            onOpenMangaExtensions = { navController.openScreen(MangaRoutes.EXTENSIONS) },
             onOpenMangaStores = { navController.navigate(MangaRoutes.STORES) },
             onOpenMangaDownloads = { navController.navigate(MangaRoutes.DOWNLOADS) },
             onMangaSectionChanged = onMangaSectionChanged,
         )
         mangaPushedRoutes(navController, contentPadding)
         mangaDetailsRoute(navController, contentPadding)
+    }
+}
+
+/** The manga library and reading history, which share one tab. */
+@Composable
+private fun MangaLibraryHub(navController: NavHostController, contentPadding: PaddingValues) {
+    var history by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    // The switch takes the top inset; the screens below keep the bottom one.
+    val inner = PaddingValues(bottom = contentPadding.calculateBottomPadding())
+    Column(Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding())) {
+        SectionTabs(
+            tabs = listOf(
+                SectionTab(
+                    stringResource(R.string.nav_library),
+                    Icons.Outlined.VideoLibrary,
+                    Icons.Rounded.VideoLibrary,
+                ),
+                SectionTab(stringResource(R.string.nav_history), Icons.Rounded.History, Icons.Rounded.History),
+            ),
+            selectedIndex = if (history) 1 else 0,
+            onSelect = { history = it == 1 },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        )
+        Box(Modifier.weight(1f)) {
+            if (history) {
+                MangaHistoryScreen(
+                    contentPadding = inner,
+                    onOpenDetails = { ref -> navController.navigate(MangaRoutes.details(ref)) },
+                    onResume = { ref, chapterUrl, page ->
+                        context.startActivity(MangaReaderActivity.intent(context, ref, chapterUrl, page))
+                    },
+                    embedded = true,
+                )
+            } else {
+                MangaLibraryScreen(
+                    contentPadding = inner,
+                    onOpenDetails = { ref -> navController.navigate(MangaRoutes.details(ref)) },
+                    onOpenBrowse = { navController.navigateTopLevel(MangaRoutes.BROWSE) },
+                )
+            }
+        }
     }
 }
 
@@ -953,6 +1029,7 @@ private fun FloatingSideBar(
     showModeSwitch: Boolean,
     inMangaMode: Boolean,
     onToggleMode: () -> Unit,
+    backdrop: RuneBackdrop,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -961,23 +1038,10 @@ private fun FloatingSideBar(
     val shape = RoundedCornerShape(50)
 
     Surface(
-        modifier = if (isGlass) {
-            modifier
-                .shadow(elevation = 8.dp, shape = shape)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
-                    shape = shape,
-                )
-        } else {
-            modifier
-        },
+        modifier = if (isGlass) modifier.liquidGlass(backdrop, shape) else modifier,
         shape = shape,
-        color = if (isGlass) {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
+        color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = if (isGlass) 0.dp else 2.dp,
     ) {
         Column(

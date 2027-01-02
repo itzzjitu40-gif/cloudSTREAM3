@@ -1,6 +1,7 @@
 package com.kodastream.app.data
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,10 +45,30 @@ object CommunityCache {
         }
     }
 
+    /** The comments of one post, kept like the feeds and asked for again only on demand. */
+    class CommentThread {
+        /** Holds every comment loaded so far. */
+        var page by mutableStateOf<CommentsPage?>(null)
+        var loading by mutableStateOf(false)
+        var error by mutableStateOf<String?>(null)
+        var stale = false
+
+        /** [SystemClock.elapsedRealtime] of the answer: its waiting time counts from here. */
+        var fetchedAt = 0L
+
+        /** Only the answer to the newest request is applied. */
+        var request = 0
+    }
+
     private val scope = MainScope()
+    private val threads = mutableMapOf<Long, CommentThread>()
     private val feeds = FeedSort.entries.associateWith { Feed(it) }
 
     var me by mutableStateOf<CommunityMe?>(null)
+        private set
+
+    /** The signed-in user's own picture and frame, read once like the rest. */
+    var look by mutableStateOf<CommunityLook?>(null)
         private set
 
     private var owner: String? = null
@@ -66,7 +87,9 @@ object CommunityCache {
         if (user == owner) return
         owner = user
         me = null
+        look = null
         wanted.clear()
+        threads.clear()
         feeds.values.forEach { it.reset() }
     }
 
@@ -80,6 +103,8 @@ object CommunityCache {
 
     fun refresh(context: Context, sort: FeedSort, onError: (String) -> Unit) {
         syncAccount(context)
+        // Fresh posts were asked for, so their comments are read again when next opened.
+        threads.values.forEach { it.stale = true }
         fetch(context, feed(sort), more = false, withProfile = true, onError)
     }
 
@@ -100,6 +125,83 @@ object CommunityCache {
         scope.launch {
             Community.me(context)?.let { me = it }
             then(me)
+        }
+    }
+
+    /** Reads the profile's look again and puts it on the user's cached posts. */
+    fun loadLook(context: Context, onError: (String) -> Unit) {
+        syncAccount(context)
+        val user = owner ?: return
+        scope.launch {
+            val result = Community.look(context)
+            if (owner != user) return@launch
+            val fresh = result.value ?: return@launch onError(result.error.orEmpty())
+            look = fresh
+            fresh.username?.let { name -> me = me?.copy(username = name) }
+            feeds.values.forEach { feed ->
+                feed.posts = feed.posts.map {
+                    if (!it.mine) it
+                    else it.copy(
+                        username = fresh.username ?: it.username,
+                        avatar = fresh.avatar,
+                        frame = fresh.frame,
+                    )
+                }
+            }
+            threads.values.forEach { thread ->
+                thread.page = thread.page?.let { page ->
+                    page.copy(
+                        username = fresh.username ?: page.username,
+                        comments = page.comments.map {
+                            if (!it.mine) it
+                            else it.copy(
+                                username = fresh.username ?: it.username,
+                                avatar = fresh.avatar,
+                                frame = fresh.frame,
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    fun thread(context: Context, postId: Long): CommentThread {
+        syncAccount(context)
+        return threads.getOrPut(postId) { CommentThread() }
+    }
+
+    /** Called when the comments are shown: asks the server only if the cache cannot be used. */
+    fun openComments(context: Context, postId: Long, onError: (String) -> Unit) {
+        val thread = thread(context, postId)
+        if (!thread.loading && (thread.page == null || thread.stale)) {
+            loadComments(context, postId, onError = onError)
+        }
+    }
+
+    /** [more] adds the next older page; otherwise the list is read again from the newest. */
+    fun loadComments(context: Context, postId: Long, more: Boolean = false, onError: (String) -> Unit) {
+        val thread = thread(context, postId)
+        val older = if (more) thread.page?.comments.orEmpty() else emptyList()
+        val id = ++thread.request
+        thread.loading = true
+        thread.error = null
+        if (!more) thread.stale = false
+        scope.launch {
+            val result = Community.comments(context, postId, older.lastOrNull()?.id)
+            if (id != thread.request) return@launch
+            thread.loading = false
+            val fresh = result.value
+            if (fresh == null) {
+                if (!more) thread.stale = true
+                thread.error = result.error.orEmpty()
+                // With nothing to show, the window itself displays the error.
+                if (thread.page != null) onError(result.error.orEmpty())
+                return@launch
+            }
+            thread.fetchedAt = SystemClock.elapsedRealtime()
+            thread.page = fresh.copy(comments = (older + fresh.comments).distinctBy { it.id })
+            if (fresh.found) setCommentCount(postId, fresh.total) else remove(postId)
         }
     }
 
@@ -148,7 +250,10 @@ object CommunityCache {
         }
     }
 
-    private fun remove(id: Long) {
+    fun setCommentCount(id: Long, count: Int) = edit(id) { it.copy(comments = count) }
+
+    /** Takes a post that no longer exists out of the cached lists. */
+    fun remove(id: Long) {
         feeds.values.forEach { feed -> feed.posts = feed.posts.filterNot { it.id == id } }
     }
 

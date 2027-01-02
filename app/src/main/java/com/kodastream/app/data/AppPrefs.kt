@@ -15,6 +15,10 @@ import kotlinx.coroutines.flow.asStateFlow
 object AppPrefs {
     private const val PREFS = "kodastream_prefs"
     private const val KEY_PROVIDER = "selected_provider"
+    private const val KEY_PINNED_PROVIDERS = "pinned_providers"
+    private const val KEY_APP_FONT_FILE = "app_font_file"
+    private const val KEY_APP_FONT_NAME = "app_font_name"
+    private const val KEY_DOWNLOADS_NEWEST_FIRST = "downloads_newest_first"
     private const val KEY_AUTO_UPDATE = "auto_update_extensions"
     private const val KEY_NAV_POSITION = "nav_position"
     private const val KEY_NAV_BAR_STYLE = "nav_bar_style"
@@ -604,12 +608,47 @@ object AppPrefs {
         prefs(context).edit { if (name == null) remove(KEY_PROVIDER) else putString(KEY_PROVIDER, name) }
     }
 
+    /** The font file picked from the phone, inside the app's own storage. */
+    fun appFontFile(context: Context): String? = prefs(context).getString(KEY_APP_FONT_FILE, null)
+
+    fun appFontName(context: Context): String? = prefs(context).getString(KEY_APP_FONT_NAME, null)
+
+    fun setAppFont(context: Context, file: String?, name: String?) {
+        prefs(context).edit {
+            if (file == null) {
+                remove(KEY_APP_FONT_FILE)
+                remove(KEY_APP_FONT_NAME)
+            } else {
+                putString(KEY_APP_FONT_FILE, file)
+                putString(KEY_APP_FONT_NAME, name)
+            }
+        }
+    }
+
+    /** The order of episodes inside a download folder. */
+    fun downloadsNewestFirst(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DOWNLOADS_NEWEST_FIRST, false)
+
+    fun setDownloadsNewestFirst(context: Context, value: Boolean) {
+        prefs(context).edit { putBoolean(KEY_DOWNLOADS_NEWEST_FIRST, value) }
+    }
+
+    /** Extensions pinned to the top of the source switcher, in the order they were pinned. */
+    fun pinnedProviders(context: Context): List<String> =
+        prefs(context).getString(KEY_PINNED_PROVIDERS, null)?.split('\n')?.filter { it.isNotEmpty() }.orEmpty()
+
+    fun setPinnedProviders(context: Context, names: List<String>) {
+        prefs(context).edit { putString(KEY_PINNED_PROVIDERS, names.joinToString("\n")) }
+    }
+
     /**
      * Keys that are safe to export/import. Provider selection, download paths,
      * security overrides and update state stay local to this device.
      */
     fun isExportablePrefKey(key: String): Boolean {
         if (key == KEY_PROVIDER) return false
+        // The font file itself is not part of a backup.
+        if (key == KEY_APP_FONT_FILE || key == KEY_APP_FONT_NAME) return false
         if (key == KEY_TRANSLATION_API_KEY) return false
         if (key.startsWith("download_")) return false
         if (key == KEY_ALLOW_INVALID_SSL) return false
